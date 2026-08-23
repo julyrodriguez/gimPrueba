@@ -7,11 +7,11 @@
     },
     {
       "source": "/img/:path*",
-      "destination": "https://cdn.jsdelivr.net/gh/hasaneyldrm/exercises-dataset@7455efae41b330c265e7cd4b78dfa848e7ce5ebd/images/:path*"
+      "destination": "https://apivacas.jariel.com.ar/img/:path*"
     },
     {
       "source": "/gif/:path*",
-      "destination": "https://cdn.jsdelivr.net/gh/hasaneyldrm/exercises-dataset@7455efae41b330c265e7cd4b78dfa848e7ce5ebd/videos/:path*"
+      "destination": "https://apivacas.jariel.com.ar/gif/:path*"
     },
     {
       "source": "/((?!assets/|favicon.ico|icon-).*.)",
