@@ -276,6 +276,9 @@ export function confirmSheet(opts) {
 // string literals written inside a t() call, so copy parked in the catalog and passed in as a
 // variable is invisible to it — it would quietly stay English in every language.
 const PLAN_COPY = {
+  'megatlon-machines': () => ({ name: t('Adaptación Máquinas (Megatlon)'), about: t('Máquinas guiadas y poleas para tus primeras semanas en el gimnasio.') }),
+  phul: () => ({ name: t('PHUL (Fuerza + Hipertrofia)'), about: t('2 días de fuerza pesada + 2 días de hipertrofia (Torso/Pierna).') }),
+  'ppl-ul': () => ({ name: t('Híbrida PPL + Torso/Pierna'), about: t('Empuje, Tirón, Pierna, Torso y Pierna con frecuencia 2.') }),
   ppl: () => ({ name: t('Push / Pull / Legs'), about: t('Push, pull and legs each get their own day.') }),
   'upper-lower': () => ({ name: t('Upper / Lower'), about: t('Upper body twice, lower body twice.') }),
   'full-body': () => ({ name: t('Full Body'), about: t('Three sessions, the whole body each time.') }),

@@ -48,9 +48,34 @@ const HOTEL = [
   ['hotel', 'Hotel room', 'figureStrength', [['0662', 3, 12], ['1197', 3, 20], ['3387', 3, 10], ['0781', 3, 10], ['2471', 3, 15], ['0463', 3, 45, 'time']]]
 ]
 
+// Popular commercial-gym hypertrophy & beginner plans (Megatlon / PHUL / 5-day Hybrid)
+const PHUL = [
+  ['phul-up', 'Torso Fuerza', 'barbell', [['0025', 4, 5], ['0027', 4, 5], ['0426', 3, 6], ['2330', 3, 8], ['0031', 3, 8], ['0241', 3, 8]]],
+  ['phul-lp', 'Pierna Fuerza', 'legs', [['0043', 4, 5], ['0085', 4, 6], ['0739', 3, 10], ['0586', 3, 8], ['0605', 4, 10]]],
+  ['phul-uh', 'Torso Hipertrofia', 'dumbbell', [['0047', 4, 10], ['0180', 4, 10], ['0577', 3, 12], ['0334', 4, 15], ['0313', 3, 12], ['0251', 3, 10]]],
+  ['phul-lh', 'Pierna Hipertrofia', 'legs', [['0739', 4, 12], ['1459', 3, 12], ['1760', 3, 12], ['0585', 3, 15], ['0586', 3, 15], ['0605', 4, 15]]]
+]
+
+const PPL_UL = [
+  ['hyb-push', 'Empuje (Push)', 'barbell', [['0025', 4, 8], ['0047', 3, 10], ['0426', 3, 10], ['0334', 3, 15], ['0241', 3, 12]]],
+  ['hyb-pull', 'Tirón (Pull)', 'pullup', [['2330', 4, 10], ['0027', 4, 8], ['1323', 3, 12], ['0031', 3, 10], ['0313', 3, 12]]],
+  ['hyb-legs', 'Pierna A', 'legs', [['0043', 4, 8], ['0085', 3, 10], ['0739', 3, 12], ['0586', 3, 12], ['0605', 4, 15]]],
+  ['hyb-upper', 'Torso', 'dumbbell', [['0577', 4, 10], ['0180', 4, 10], ['0334', 3, 15], ['0251', 3, 10], ['0294', 3, 12]]],
+  ['hyb-lower', 'Pierna B', 'legs', [['0739', 4, 10], ['1459', 4, 10], ['0585', 3, 15], ['0586', 3, 15], ['0463', 3, 45, 'time']]]
+]
+
+const MEGATLON_MACHINES = [
+  ['meg-a', 'Máquinas A', 'machine', [['0739', 3, 12], ['0577', 3, 12], ['2330', 3, 12], ['0590', 3, 12], ['0585', 3, 12], ['0241', 3, 12]]],
+  ['meg-b', 'Máquinas B', 'machine', [['0586', 3, 12], ['0588', 3, 12], ['0577', 3, 12], ['0334', 3, 15], ['0575', 3, 12], ['0605', 3, 15]]],
+  ['meg-c', 'Máquinas C', 'machine', [['0739', 3, 12], ['2330', 3, 12], ['0180', 3, 12], ['0585', 3, 12], ['0586', 3, 12], ['0463', 3, 45, 'time']]]
+]
+
 // [weekday, routineKey] — weekday is a DAYN index, so 1 is Monday. Fixed weeks only: every
 // plan repeats the same seven days, which is all the weekly plan model can represent.
 export const STARTER_PLANS = {
+  'megatlon-machines': { routines: MEGATLON_MACHINES, schedule: [[1, 'meg-a'], [3, 'meg-b'], [5, 'meg-c']] },
+  phul: { routines: PHUL, schedule: [[1, 'phul-up'], [2, 'phul-lp'], [4, 'phul-uh'], [5, 'phul-lh']] },
+  'ppl-ul': { routines: PPL_UL, schedule: [[1, 'hyb-push'], [2, 'hyb-pull'], [3, 'hyb-legs'], [5, 'hyb-upper'], [6, 'hyb-lower']] },
   ppl: { routines: PPL, schedule: [[1, 'push'], [3, 'pull'], [5, 'legs']] },
   'upper-lower': { routines: UPPER_LOWER, schedule: [[1, 'upper-a'], [2, 'lower-a'], [4, 'upper-b'], [5, 'lower-b']] },
   'full-body': { routines: FULL_BODY, schedule: [[1, 'fb-a'], [3, 'fb-b'], [5, 'fb-c']] },
