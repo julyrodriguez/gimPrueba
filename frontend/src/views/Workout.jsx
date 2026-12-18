@@ -3,13 +3,14 @@ import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { exOr } from '../lib/exercises.js'
-import { effectiveRoutine, lastEntryFor, bestWeightFor, buildSets, setsDoneActive, supersetUnits, unitOf, setLabel, modeOf, isBw, isPerSide, sideReps, repStep, EFFORT, effortOf, stepEffort, capEffort } from '../lib/history.js'
+import { effectiveRoutine, lastEntryFor, bestWeightFor, buildSets, setsDoneActive, supersetUnits, unitOf, setLabel, modeOf, isBw, isPerSide, sideReps, repStep, EFFORT, effortOf, stepEffort, capEffort, fmtSec, defaultConfig } from '../lib/history.js'
+import { buildWarmupSets } from '../lib/plates.js'
 import { fmtNum, fmtDate, todayISO, exCount, DAYN } from '../lib/format.js'
 import { beep, vibrate } from '../lib/sound.js'
 import { t } from '../lib/i18n.js'
 import { api } from '../lib/api.js'
 import Media from '../components/Media.jsx'
-import { startFlow, exercisePicker, exConfigSheet, exerciseDetailSheet, topWeightSheet, finishWorkout, workoutCompleteSheet, confirmSheet } from '../sheets.jsx'
+import { startFlow, exercisePicker, exConfigSheet, exerciseDetailSheet, exNoteSheet, plateCalcSheet, workoutJumpSheet, topWeightSheet, finishWorkout, workoutCompleteSheet, confirmSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
 import { Button, Check, NumberField } from '../components/ui.jsx'
 import { nextPrescription, applyPrescription } from '../lib/progression.js'
@@ -54,11 +55,12 @@ function Elapsed({ start }) {
 }
 
 /* ---------- one exercise block (reps: weight×reps · time: a held duration · cardio: duration+speed) ---------- */
-function ExerciseBlock({ entryIdx, compact, onToggle, onField, onAddSet, onRemoveSet, onStartTimed }) {
+function ExerciseBlock({ entryIdx, compact, onToggle, onField, onAddSet, onRemoveSet, onStartTimed, onToggleWarmup, onAddWarmup, onSwap }) {
   const S = useStore(s => s.S)
   const working = useUI(s => s.work)
   const entry = S.active.entries[entryIdx]
   const ex = exOr(entry.id)
+  const note = (S.exNotes || {})[entry.id]
   const mode = modeOf({ ...(entry.target || {}), id: entry.id })
   const cardio = mode === 'cardio'
   const timed = mode === 'time'
@@ -108,11 +110,21 @@ function ExerciseBlock({ entryIdx, compact, onToggle, onField, onAddSet, onRemov
       <button aria-label="Increase" onClick={() => bump(s, i, col, 1)}><Icon name="plus" /></button>
     </div>
   )
+  const loadedReps = mode === 'reps' && !(bw && !added)
+  const nextWorkingW = (entry.sets.find(s => !s.warmup && !s.done)?.w ?? entry.sets.find(s => !s.warmup)?.w ?? 0)
+  const hasWarmup = entry.sets.some(s => s.warmup)
+  const customRest = entry.target && entry.target.restSec > 0 ? entry.target.restSec : 0
+  let workNum = 0
   return <>
     <Media ex={ex} key={entry.id} compact={compact} minimizable />
-    <div className="row between" style={{ marginBottom: 6 }}>
-      <div style={{ fontSize: compact ? 17 : 20, fontWeight: 600, letterSpacing: '-.02em', textTransform: 'capitalize', lineHeight: 1.2 }}>{ex.n}</div>
-      <button className="iconbtn" aria-label={t('Details')} onClick={() => exerciseDetailSheet(ex)}><Icon name="info" /></button>
+    <div className="row between" style={{ marginBottom: 6, gap: 6 }}>
+      <div style={{ fontSize: compact ? 17 : 20, fontWeight: 600, letterSpacing: '-.02em', textTransform: 'capitalize', lineHeight: 1.2, flex: 1, minWidth: 0 }}>{ex.n}</div>
+      <div className="row" style={{ gap: 5, flex: 'none' }}>
+        <button className="iconbtn" title={t('Replace exercise')} aria-label={t('Replace exercise')} onClick={onSwap}><Icon name="shuffle" /></button>
+        {loadedReps && <button className="iconbtn" title={t('Plate calculator')} aria-label={t('Plate calculator')} onClick={() => plateCalcSheet(nextWorkingW, S.unit)}><Icon name="plate" /></button>}
+        <button className={'iconbtn' + (note ? ' on-ss' : '')} title={t('Note')} aria-label={t('Note')} onClick={() => exNoteSheet(ex)}><Icon name="pencil" /></button>
+        <button className="iconbtn" aria-label={t('Details')} onClick={() => exerciseDetailSheet(ex)}><Icon name="info" /></button>
+      </div>
     </div>
     <div className="row" style={{ gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
       {cardio && <span className="tag acc"><Icon name="figureRun" />{t('Cardio')}</span>}
@@ -121,8 +133,12 @@ function ExerciseBlock({ entryIdx, compact, onToggle, onField, onAddSet, onRemov
       {!cardio && !timed && isPerSide(cfg) && <span className="tag acc nocap"><Icon name="shuffle" />{t('{0} per side', fmtNum(sideReps(entry.sets.find(s => !s.done)?.r ?? entry.sets[0]?.r)))}</span>}
       {(ex.tg || ex.bp) && <span className="tag">{t(ex.tg || ex.bp)}</span>}
       {ex.eq && <span className="tag">{t(ex.eq)}</span>}
+      {customRest > 0 && <span className="tag nocap"><Icon name="timer" />{fmtSec(customRest)}</span>}
       {best > 0 && <span className="tag nocap">{t('Best:')} {fmtNum(best)} {S.unit}</span>}
     </div>
+    {note && <div className="pin-note" onClick={() => exNoteSheet(ex)}>
+      <Icon name="pencil" /><span>{note}</span>
+    </div>}
     {last && <div className="small dim" style={{ marginBottom: 4 }}>{t('Last time')} ({fmtDate(last.d)}): {last.sets.map(s => setLabel(entry.id, s, last.target)).join(', ')}</div>}
     {plan && plan.why && plan.kind !== 'off' && <div className={'progline' + (plan.kind === 'deload' ? ' warn' : '')}>
       <Icon name={plan.kind === 'up' ? 'arrowUp' : plan.kind === 'deload' ? 'arrowDown' : 'lightbulb'} />
@@ -131,20 +147,26 @@ function ExerciseBlock({ entryIdx, compact, onToggle, onField, onAddSet, onRemov
     <div className="card" style={{ marginTop: 10, marginBottom: 0 }}>
       {/* the header carries the same eff3 sizing as the rows, or the labels drift off their columns */}
       <div className={'sethead' + (col3 ? ' eff3' : '')}><span className="n-sp" /><span className="w-sp">{col1.hd}</span>{col2 && <span className="r-sp">{col2.hd}</span>}{col3 && <span className="eff-sp">{col3.hd}</span>}{timed && <span className="ck-sp" />}<span className="ck-sp" /></div>
-      {entry.sets.map((s, i) => <div key={i} className={'setrow' + (s.done ? ' done' : '') + (col3 ? ' eff3' : '')}>
-        <div className="n">{i + 1}</div>
-        {cell(s, i, col1, 'w')}
-        {col2 && cell(s, i, col2, 'r')}
-        {col3 && cell(s, i, col3, 'eff')}
-        {/* A timed set is started, not typed: the timer counts the hold down and checks the
-            set off itself. The checkbox stays for anyone who timed it on their own watch. */}
-        {timed && <button className="setgo" aria-label={t('Start set')} disabled={s.done || !!working}
-          onClick={() => onStartTimed(i)}><Icon name="play" /></button>}
-        <Check checked={s.done} onChange={() => onToggle(i)} />
-      </div>)}
+      {entry.sets.map((s, i) => {
+        const lbl = s.warmup ? 'W' : String(++workNum)
+        return <div key={i} className={'setrow' + (s.done ? ' done' : '') + (s.warmup ? ' warmup' : '') + (col3 ? ' eff3' : '')}>
+          {loadedReps
+            ? <button type="button" className={'n' + (s.warmup ? ' wu' : '')} title={t('Tap to toggle warm-up')} onClick={() => onToggleWarmup(i)}>{lbl}</button>
+            : <div className="n">{lbl}</div>}
+          {cell(s, i, col1, 'w')}
+          {col2 && cell(s, i, col2, 'r')}
+          {col3 && cell(s, i, col3, 'eff')}
+          {/* A timed set is started, not typed: the timer counts the hold down and checks the
+              set off itself. The checkbox stays for anyone who timed it on their own watch. */}
+          {timed && <button className="setgo" aria-label={t('Start set')} disabled={s.done || !!working}
+            onClick={() => onStartTimed(i)}><Icon name="play" /></button>}
+          <Check checked={s.done} onChange={() => onToggle(i)} />
+        </div>
+      })}
       <div style={{ height: 8 }} />
       <div className="row">
         <Button size="sm" icon="minus" disabled={entry.sets.length <= 1} onClick={onRemoveSet}>{t('Remove set')}</Button>
+        {loadedReps && !hasWarmup && nextWorkingW > 0 && <Button size="sm" icon="flame" onClick={() => onAddWarmup(nextWorkingW)}>{t('Warm-up')}</Button>}
         <Button size="sm" icon="plus" onClick={onAddSet}>{t('Add set')}</Button>
       </div>
     </div>
@@ -182,6 +204,43 @@ function ActiveWorkout() {
     else e.sets.push({ w: l ? l.w : 0, r: l ? l.r : e.target.reps, done: false })
   })
   const removeSet = idx => mutEntry(idx, e => { if (e.sets.length > 1) e.sets.pop() })
+  const toggleWarmup = (idx, i) => mutEntry(idx, e => {
+    if (e.sets[i].warmup) delete e.sets[i].warmup
+    else e.sets[i].warmup = true
+  })
+  const addWarmup = (idx, workingW) => {
+    const wus = buildWarmupSets(workingW, S.unit)
+    if (!wus.length) return
+    mutEntry(idx, e => { e.sets = [...wus, ...e.sets] })
+    useUI.getState().toast(t('{0} warm-up sets added', wus.length))
+  }
+  const swapExercise = idx => {
+    const curEntry = A.entries[idx]
+    const curEx = exOr(curEntry.id)
+    exercisePicker(newEx => {
+      update(s => {
+        const old = s.active.entries[idx]
+        const cfg = { ...defaultConfig(newEx.id), sets: old.target?.sets || 3, reps: old.target?.reps || 10, ...(old.target?.restSec ? { restSec: old.target.restSec } : {}) }
+        const full = { ...cfg, id: newEx.id }
+        const routine = s.routines.find(r => r.id === s.active.routineId)
+        const plan = nextPrescription(s, full, routine)
+        s.active.entries[idx] = {
+          id: newEx.id,
+          ...(old.sg ? { sg: old.sg } : {}),
+          target: cfg,
+          plan,
+          sets: applyPrescription(buildSets(s, full), plan),
+        }
+      })
+      useUI.getState().toast(t('Swapped to {0}', newEx.n))
+    }, {
+      title: t('Replace exercise'),
+      subtitle: t('Machine busy? Pick an alternative for this session only.'),
+      initialBp: curEx.bp || '',
+      excludeId: curEntry.id,
+      closeOnPick: true,
+    })
+  }
 
   // A timed set is held, not typed. The work timer records what was actually held — an early
   // finish logs 0:38 of a 0:45 target rather than crediting the full prescription — and then
@@ -206,7 +265,9 @@ function ActiveWorkout() {
         beep(S.sound, 1040, 0.12); vibrate(30)
         const isLastExInUnit = idx === unit[unit.length - 1]
         const unitDone = unit.every(ui => (ui === idx ? e : A.entries[ui]).sets.every(x => x.done))
-        if (isLastExInUnit && !unitDone) startRest(S.restSec)
+        const baseRest = (e.target && e.target.restSec > 0) ? e.target.restSec : S.restSec
+        const restDur = e.sets[i].warmup ? Math.min(45, baseRest) : baseRest
+        if (isLastExInUnit && !unitDone) startRest(restDur)
         else if (unitDone) stopRest()
         if (unitDone && isLastUnit) workoutDone = true      // last exercise's last set → done
         // Only loaded reps training has a "working weight" worth confirming — a bodyweight
@@ -260,18 +321,25 @@ function ActiveWorkout() {
     <div className="wprog"><i style={{ width: (total ? done / total * 100 : 0) + '%' }} /></div>
 
     {A.entries.length ? <>
-      <div className="muted small" style={{ marginBottom: 6 }}>{isSuperset ? t('Superset {0} / {1}', unitIdx + 1, units.length) : t('Exercise {0} / {1}', unitIdx + 1, units.length)}</div>
+      <div className="row between" style={{ marginBottom: 6 }}>
+        <div className="muted small">{isSuperset ? t('Superset {0} / {1}', unitIdx + 1, units.length) : t('Exercise {0} / {1}', unitIdx + 1, units.length)}</div>
+        {A.entries.length > 1 && <button type="button" className="jump-btn" onClick={workoutJumpSheet}>
+          <Icon name="list" /><span>{t('All exercises')}</span>
+        </button>}
+      </div>
       {isSuperset ? (
         <div className="ss-card">
           <div className="ss-hd"><Icon name="link" />{t('Superset · do these back-to-back, rest after both')}</div>
           {unit.map((idx, k) => <div key={idx} className="ss-ex">
             {k > 0 && <div className="ss-amp">+</div>}
             <ExerciseBlock entryIdx={idx} compact
-              onToggle={i => toggle(idx, i)} onField={(i, f, v) => setField(idx, i, f, v)} onAddSet={() => addSet(idx)} onRemoveSet={() => removeSet(idx)} onStartTimed={i => startTimed(idx, i)} />
+              onToggle={i => toggle(idx, i)} onField={(i, f, v) => setField(idx, i, f, v)} onAddSet={() => addSet(idx)} onRemoveSet={() => removeSet(idx)} onStartTimed={i => startTimed(idx, i)}
+              onToggleWarmup={i => toggleWarmup(idx, i)} onAddWarmup={w => addWarmup(idx, w)} onSwap={() => swapExercise(idx)} />
           </div>)}
         </div>
       ) : (
-        <ExerciseBlock entryIdx={cur} onToggle={i => toggle(cur, i)} onField={(i, f, v) => setField(cur, i, f, v)} onAddSet={() => addSet(cur)} onRemoveSet={() => removeSet(cur)} onStartTimed={i => startTimed(cur, i)} />
+        <ExerciseBlock entryIdx={cur} onToggle={i => toggle(cur, i)} onField={(i, f, v) => setField(cur, i, f, v)} onAddSet={() => addSet(cur)} onRemoveSet={() => removeSet(cur)} onStartTimed={i => startTimed(cur, i)}
+          onToggleWarmup={i => toggleWarmup(cur, i)} onAddWarmup={w => addWarmup(cur, w)} onSwap={() => swapExercise(cur)} />
       )}
     </> : <div className="empty"><div className="ico"><Icon name="shuffle" /></div>{t('Freestyle workout — add your first exercise.')}</div>}
 

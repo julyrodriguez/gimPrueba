@@ -44,6 +44,7 @@ function cleanEx(e) {
   if (e.inc > 0) o.inc = e.inc
   if (e.repsMin != null) o.repsMin = e.repsMin
   if (e.repsMax != null) o.repsMax = e.repsMax
+  if (e.restSec > 0) o.restSec = e.restSec
   if (e.sg) o.sg = e.sg
   return o
 }

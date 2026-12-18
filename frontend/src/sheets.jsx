@@ -2,12 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { EXDB, EXIDX, BODYPARTS, isCardio, isBodyweightEq, allExercises, equipmentOf } from './lib/exercises.js'
+import { matchesExercise } from './lib/search.js'
+import { calcPlates, BAR_PRESETS } from './lib/plates.js'
 import { fmtDate, fmtNum, fmtVol, fmtDur, durPart, todayISO, uid, exCount, DAYN, MONTHS_LONG, ACCENTS } from './lib/format.js'
-import { lastEntryFor, bestWeightFor, buildSets, effectiveRoutineId, workoutVolume, setsDone, setsDoneActive, lastBW, supersetUnits, unitOf, setLabel, defaultConfig, cleanupSg, modeOf, effortOf, isBw, isPerSide, sideReps } from './lib/history.js'
+import { lastEntryFor, bestWeightFor, buildSets, effectiveRoutineId, workoutVolume, setsDone, setsDoneActive, lastBW, supersetUnits, unitOf, setLabel, defaultConfig, cleanupSg, modeOf, effortOf, isBw, isPerSide, sideReps, fmtSec } from './lib/history.js'
 import { beep, vibrate } from './lib/sound.js'
 import { t, instrFor, getLang, INSTR_LANGS } from './lib/i18n.js'
 import { nav } from './lib/nav.js'
-import { starterRoutines } from './lib/starter.js'
+import { STARTER_PLANS, buildStarterPlan } from './lib/starter.js'
 import Media, { Thumb } from './components/Media.jsx'
 import Stepper from './components/Stepper.jsx'
 import Icon from './components/Icon.jsx'
@@ -43,13 +45,37 @@ export function confirmSheet(opts) {
 }
 
 /* ============================ starter plan ============================ */
+function StarterPlanPicker({ close }) {
+  const apply = planId => {
+    const { plan, routines, week } = buildStarterPlan(planId)
+    update(st => {
+      st.routines.push(...routines)
+      Object.assign(st.week, week)
+    })
+    close()
+    toast(t('{0} loaded', t(plan.name)))
+  }
+  return <>
+    <h3>{t('Choose a starter plan')}</h3>
+    <div className="muted small" style={{ marginBottom: 12 }}>
+      {t('Pick a ready-made routine to get going — you can edit every exercise afterwards.')}
+    </div>
+    <div className="list">
+      {STARTER_PLANS.map(p => (
+        <div key={p.id} className="item" onClick={() => apply(p.id)}>
+          <span className="lrow-i"><Icon name={p.icon} /></span>
+          <div className="grow">
+            <div className="tt">{t(p.name)}</div>
+            <div className="ss">{t(p.desc)}</div>
+          </div>
+          <Icon name="plus" className="chev" />
+        </div>
+      ))}
+    </div>
+  </>
+}
 export function loadStarterPlan() {
-  const [push, pull, legs] = starterRoutines()
-  update(st => {
-    st.routines.push(push, pull, legs)
-    st.week[1] = push.id; st.week[3] = pull.id; st.week[5] = legs.id
-  })
-  toast(t('Starter plan loaded — Mon Push · Wed Pull · Fri Legs'))
+  ui().openSheet(close => <StarterPlanPicker close={close} />)
 }
 
 /* ============================ weight picker (shared: body weight + goal) ============================ */
@@ -284,6 +310,7 @@ function ExerciseDetail({ ex, close }) {
   const st = useStore(s => s.S)
   const last = lastEntryFor(st, ex.id)
   const best = bestWeightFor(st, ex.id)
+  const note = (st.exNotes || {})[ex.id]
   return <>
     <h3 className="capitalize">{ex.n}</h3>
     <Media ex={ex} />
@@ -294,8 +321,14 @@ function ExerciseDetail({ ex, close }) {
       {(ex.sm || []).slice(0, 3).map((s, i) => <span key={i} className="tag">{t(s)}</span>)}
     </div>
     {ex.desc && <div className="exnote">{ex.desc}</div>}
+    {note && <div className="pin-note" style={{ marginBottom: 10 }} onClick={() => exNoteSheet(ex)}>
+      <Icon name="pencil" /><span>{note}</span>
+    </div>}
     {best > 0 && <div className="small row" style={{ marginBottom: 6, gap: 5 }}><Icon name="trophy" style={{ fontSize: 14, color: 'var(--yellow)' }} />{t('Best:')} <b className="accent">{fmtNum(best)} {st.unit}</b>{last ? ` · ${t('last')} ${fmtDate(last.d)}: ${last.sets.map(s => setLabel(ex.id, s, last.target)).join(', ')}` : ''}</div>}
-    <Button variant="primary" icon="plus" style={{ margin: '10px 0 4px' }} onClick={() => addToRoutineSheet(ex)}>{t('Add to my plan')}</Button>
+    <div className="row" style={{ gap: 8, margin: '10px 0 4px' }}>
+      <Button variant="primary" icon="plus" style={{ flex: 1 }} onClick={() => addToRoutineSheet(ex)}>{t('Add to my plan')}</Button>
+      <Button icon="pencil" style={{ flex: 'none', width: 'auto', padding: '0 14px' }} onClick={() => exNoteSheet(ex)}>{note ? t('Note') : t('Add note')}</Button>
+    </div>
     {ex.custom && <div className="row" style={{ gap: 8, marginTop: 8 }}>
       <Button icon="pencil" style={{ flex: 1 }} onClick={() => { close(); customExSheet(ex) }}>{t('Edit')}</Button>
       <Button variant="danger" icon="trash" style={{ flex: 1 }} onClick={() => deleteCustomEx(ex, close)}>{t('Delete')}</Button>
@@ -408,18 +441,18 @@ function usageMap(st) {
   st.workouts.forEach(w => w.entries.forEach(e => { u[e.id] = (u[e.id] || 0) + 1 }))
   return u
 }
-function ExercisePicker({ onPick, close }) {
+function ExercisePicker({ onPick, opts = {}, close }) {
   const st = useStore(s => s.S)
   const usage = usageMap(st)
   const [q, setQ] = useState('')
-  const [bp, setBp] = useState('')          // '' = all, '★' = chosen, else a body part
-  const [eq, setEq] = useState('')          // '' = any equipment
+  const [bp, setBp] = useState(opts.initialBp || '')  // '' = all, '★' = chosen, else a body part
+  const [eq, setEq] = useState('')                    // '' = any equipment
   const [shown, setShown] = useState(50)
-  const ql = q.toLowerCase().trim()
   const all = allExercises(st)
   let base = all.filter(e =>
+    (!opts.excludeId || e.id !== opts.excludeId) &&
     (bp === '★' ? usage[e.id] : (!bp || e.bp === bp)) &&
-    (!ql || e.n.toLowerCase().includes(ql) || e.tg.includes(ql) || e.eq.includes(ql) || (e.desc || '').toLowerCase().includes(ql)))
+    matchesExercise(e, q))
   if (bp === '★') base = [...base].sort((a, b) => (usage[b.id] - usage[a.id]) || (a.n < b.n ? -1 : 1))
   const eqOpts = equipmentOf(base)
   // Drop the equipment filter if the search narrowed it away, so you never hit a dead end.
@@ -427,7 +460,8 @@ function ExercisePicker({ onPick, close }) {
   const f = eqOn ? base.filter(e => e.eq === eqOn) : base
   const chosenCount = Object.keys(usage).length
   return <>
-    <h3>{t('Add exercise')}</h3>
+    <h3>{opts.title || t('Add exercise')}</h3>
+    {opts.subtitle && <div className="muted small" style={{ marginBottom: 10 }}>{opts.subtitle}</div>}
     <div className="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg>
       <input className="input" placeholder={t('Search {0} exercises…', all.length)} value={q} onChange={e => { setQ(e.target.value); setShown(50) }} /></div>
     <div className="chips" style={{ margin: eqOpts.length > 1 ? '10px 0 6px' : '10px 0' }}>
@@ -440,20 +474,138 @@ function ExercisePicker({ onPick, close }) {
       {eqOpts.map(x => <button key={x} className={'chip' + (eqOn === x ? ' on' : '')} onClick={() => { setEq(x); setShown(50) }}>{t(x)}</button>)}
     </div>}
     <div className="list">
-      {bp !== '★' && <div className="item" onClick={() => customExSheet(null, ex => onPick(ex), q.trim())}>
+      {bp !== '★' && <div className="item" onClick={() => customExSheet(null, ex => { if (opts.closeOnPick) close(); onPick(ex) }, q.trim())}>
         <div className="thumb thumb-x"><Icon name="sparkles" /></div>
         <div className="grow"><div className="tt">{t('Create your own exercise')}</div><div className="ss">{t('name + body part, no animation')}</div></div><Icon name="plus" className="chev" />
       </div>}
-      {f.slice(0, shown).map(e => <div key={e.id} className="item" onClick={() => onPick(e)}>
+      {f.slice(0, shown).map(e => <div key={e.id} className="item" onClick={() => { if (opts.closeOnPick) close(); onPick(e) }}>
         <Thumb ex={e} /><div className="grow"><div className="tt capitalize">{e.n}</div><div className="ss capitalize">{t(e.tg || e.bp)} · {t(e.eq)}</div></div>
         {usage[e.id] && <span className="tag acc"><Icon name="starFill" /></span>}<Icon name="plus" className="chev" />
       </div>)}
       {f.length === 0 && bp === '★' && <div className="empty">{t('Nothing chosen yet — add exercises and they’ll show up here.')}</div>}
+      {f.length === 0 && bp !== '★' && <div className="empty">{t('No match')}</div>}
     </div>
     {f.length > shown && <><div style={{ height: 8 }} /><Button onClick={() => setShown(s => s + 50)}>{t('Show more')}</Button></>}
   </>
 }
-export const exercisePicker = onPick => ui().openSheet(close => <ExercisePicker onPick={onPick} close={close} />)
+export const exercisePicker = (onPick, opts) => ui().openSheet(close => <ExercisePicker onPick={onPick} opts={opts} close={close} />)
+
+/* ============================ pinned exercise note ============================ */
+function ExNoteSheet({ ex, close }) {
+  const st = useStore(s => s.S)
+  const existing = (st.exNotes || {})[ex.id] || ''
+  const [text, setText] = useState(existing)
+  const save = () => {
+    const clean = text.trim().slice(0, 500)
+    update(s => {
+      s.exNotes = s.exNotes || {}
+      if (clean) s.exNotes[ex.id] = clean
+      else delete s.exNotes[ex.id]
+    })
+    close()
+    toast(clean ? t('Note saved') : t('Note removed'))
+  }
+  return <>
+    <h3 className="capitalize">{ex.n}</h3>
+    <div className="muted small" style={{ marginBottom: 12 }}>
+      {t('Seat height, grip, machine brand — pinned at the top every time you train this exercise.')}
+    </div>
+    <textarea className="input" rows={4} maxLength={500} autoFocus
+      placeholder={t('e.g. Seat 4, pad 3, neutral grip, blue TechnoGym machine')}
+      value={text} onChange={e => setText(e.target.value)} />
+    <div style={{ height: 14 }} />
+    <Button variant="primary" onClick={save}>{t('Save note')}</Button>
+    {existing && <><div style={{ height: 8 }} /><Button variant="danger" onClick={() => { setText(''); update(s => { if (s.exNotes) delete s.exNotes[ex.id] }); close(); toast(t('Note removed')) }}>{t('Remove note')}</Button></>}
+  </>
+}
+export const exNoteSheet = ex => ui().openSheet(close => <ExNoteSheet ex={ex} close={close} />)
+
+/* ============================ plate calculator ============================ */
+const PLATE_COLOR = {
+  25: '#ef4444', 45: '#3b82f6',
+  20: '#3b82f6', 35: '#eab308',
+  15: '#eab308',
+  10: '#22c55e',
+  5: '#e5e7eb',
+  2.5: '#a1a1aa',
+  1.25: '#71717a',
+}
+function PlateCalcSheet({ initialWeight, unit, close }) {
+  const presets = BAR_PRESETS[unit] || BAR_PRESETS.kg
+  const [target, setTarget] = useState(initialWeight > 0 ? initialWeight : (unit === 'lb' ? 135 : 60))
+  const [bar, setBar] = useState(presets[0].w)
+  const res = calcPlates(target, bar, unit)
+  const step = unit === 'lb' ? 5 : 2.5
+  return <>
+    <h3>{t('Plate calculator')}</h3>
+    <div className="muted small" style={{ marginBottom: 12 }}>{t('Plates to load on each side of the bar or machine.')}</div>
+    <div className="row cfgrow" style={{ marginBottom: 12 }}>
+      <Stepper label={t('Target weight ({0})', unit)} value={target} step={step} onChange={setTarget} />
+    </div>
+    <div className="chips" style={{ marginBottom: 14 }}>
+      {presets.map(p => (
+        <button key={p.w} className={'chip' + (bar === p.w ? ' on' : '')} onClick={() => setBar(p.w)}>
+          {t(p.label)}
+        </button>
+      ))}
+    </div>
+    <div className="card" style={{ textAlign: 'center', marginBottom: 12 }}>
+      <div className="small muted" style={{ marginBottom: 8 }}>{t('Per side')}</div>
+      {res.perSide.length > 0 ? (
+        <div className="plate-row">
+          {res.perSide.map((p, i) => (
+            <span key={i} className="plate-pill" style={{ '--pc': PLATE_COLOR[p] || 'var(--acc)' }}>
+              {fmtNum(p)}
+            </span>
+          ))}
+        </div>
+      ) : (
+        <div className="muted small" style={{ padding: '6px 0' }}>
+          {res.underBar ? t('Target is lighter than the bar ({0} {1})', fmtNum(bar), unit) : t('Empty bar — no plates needed')}
+        </div>
+      )}
+      <div className="small dim" style={{ marginTop: 10 }}>
+        {t('Total loaded:')} <b style={{ color: 'var(--label)' }}>{fmtNum(res.loadedTotal)} {unit}</b>
+        {res.remainder > 0 && <span style={{ color: 'var(--yellow)' }}> · {t('{0} {1} short', fmtNum(res.remainder), unit)}</span>}
+      </div>
+    </div>
+    <Button variant="primary" onClick={close}>{t('Done')}</Button>
+  </>
+}
+export const plateCalcSheet = (initialWeight, unit) => ui().openSheet(close => <PlateCalcSheet initialWeight={initialWeight} unit={unit || S().unit} close={close} />)
+
+/* ============================ active workout jump list ============================ */
+function WorkoutJumpSheet({ close }) {
+  const st = useStore(s => s.S)
+  const A = st.active
+  if (!A) return null
+  return <>
+    <h3>{t('Exercises in this session')}</h3>
+    <div className="muted small" style={{ marginBottom: 12 }}>{t('Jump straight to any exercise — handy when a machine is occupied.')}</div>
+    <div className="list">
+      {A.entries.map((e, idx) => {
+        const ex = EXIDX[e.id] || { id: e.id, n: e.id }
+        const doneN = e.sets.filter(s => s.done).length
+        const allDone = e.sets.length > 0 && doneN === e.sets.length
+        const isCur = idx === A.cur
+        return (
+          <div key={idx} className={'item' + (isCur ? ' active-jump' : '')}
+            onClick={() => { update(s => { s.active.cur = idx }); close() }}>
+            <Thumb ex={ex} />
+            <div className="grow">
+              <div className="tt capitalize">{ex.n}</div>
+              <div className="ss">{t('{0} sets', doneN + '/' + e.sets.length)}</div>
+            </div>
+            {allDone ? <Icon name="checkCircle" style={{ color: 'var(--acc)', fontSize: 18 }} />
+              : isCur ? <span className="tag acc">{t('Now')}</span>
+              : <Icon name="chevronRight" className="chev" />}
+          </div>
+        )
+      })}
+    </div>
+  </>
+}
+export const workoutJumpSheet = () => ui().openSheet(close => <WorkoutJumpSheet close={close} />)
 
 /* ============================ exercise config ============================ */
 // Progression settings for one exercise (issue #17). Shown inside the config sheet because
@@ -509,14 +661,15 @@ function ExConfig({ ex, existing, onSave, onDelete, close, routine }) {
     // rather than carrying a flag nothing downstream can read.
     const flags = {}
     if (bw !== isBodyweightEq(ex.id)) flags.bodyweight = bw
-    if (cardio) onSave({ sets, min: Math.max(1, Math.round(c.min) || 20), speed: Math.max(0, c.speed || 8) })
-    else if (mode === 'time') onSave({ sets, mode: 'time', sec: Math.max(1, Math.round(c.sec) || 45), weight: Math.max(0, c.weight || 0), ...flags, ...prog })
+    const rest = c.restSec > 0 ? { restSec: Math.round(c.restSec) } : {}
+    if (cardio) onSave({ sets, min: Math.max(1, Math.round(c.min) || 20), speed: Math.max(0, c.speed || 8), ...rest })
+    else if (mode === 'time') onSave({ sets, mode: 'time', sec: Math.max(1, Math.round(c.sec) || 45), weight: Math.max(0, c.weight || 0), ...flags, ...rest, ...prog })
     else {
       // A unilateral target is stored even: the split has to divide, and a typed 15 would
       // otherwise plan seven reps on one side and eight on the other, every session.
       const typed = Math.max(1, Math.round(c.reps) || 10)
       const reps = perSide ? Math.ceil(typed / 2) * 2 : typed
-      const out = { sets, mode: 'reps', reps, weight: Math.max(0, c.weight || 0), ...flags, ...(perSide ? { side: true } : {}), ...prog }
+      const out = { sets, mode: 'reps', reps, weight: Math.max(0, c.weight || 0), ...flags, ...(perSide ? { side: true } : {}), ...rest, ...prog }
       if (policyFor({ ...c, id: ex.id }, routine, 'reps') === 'double') out.repsMin = Math.min(reps, Math.max(1, Math.round(c.repsMin) || Math.max(1, reps - 2)))
       // A ceiling below the working reps would tell you to add a set on day one.
       if (bw && !(out.weight > 0) && c.repsMax > 0) out.repsMax = Math.max(reps, Math.round(c.repsMax))
@@ -590,6 +743,17 @@ function ExConfig({ ex, existing, onSave, onDelete, close, routine }) {
         ? t('Reps climb to {0}, then a set is added and the reps start over. At {1} sets it asks you to add weight instead.', c.repsMax, MAX_BW_SETS)
         : t('Reps climb by one whenever every set was clean. Set a ceiling to add sets instead of reps forever.')}
     </div>}
+    <h4 className="sec">{t('Rest timer')}</h4>
+    <div className="chips" style={{ marginBottom: 14 }}>
+      <button className={'chip nocap' + (!c.restSec ? ' on' : '')} onClick={() => setC(x => ({ ...x, restSec: undefined }))}>
+        {t('Default ({0})', fmtSec(st.restSec))}
+      </button>
+      {[45, 60, 90, 120, 150, 180].map(sec => (
+        <button key={sec} className={'chip' + (c.restSec === sec ? ' on' : '')} onClick={() => setC(x => ({ ...x, restSec: sec }))}>
+          {fmtSec(sec)}
+        </button>
+      ))}
+    </div>
     <ProgressionFields ex={ex} mode={mode} c={c} setC={setC} routine={routine} unit={st.unit} />
     <Button variant="primary" onClick={save}>{existing ? t('Save') : t('Add to routine')}</Button>
     {ex.custom && <><div style={{ height: 8 }} /><Button icon="pencil" onClick={() => { close(); customExSheet(ex) }}>{t('Edit or delete this exercise')}</Button></>}
@@ -849,7 +1013,7 @@ function TopWeight({ entryIdx, close }) {
   // to sit after every one of them.
   const entry = A ? A.entries[entryIdx] : null
   const ex = entry && EXIDX[entry.id]
-  const maxSet = entry ? Math.max(0, ...entry.sets.filter(s => s.done).map(s => s.w || 0)) : 0
+  const maxSet = entry ? Math.max(0, ...entry.sets.filter(s => s.done && !s.warmup).map(s => s.w || 0)) : 0
   const prevBest = entry ? Math.max((st.exWeights[entry.id] || {}).w || 0, bestWeightFor(st, entry.id)) : 0
   const [v, setV] = useState(entry ? (Math.max(maxSet, prevBest) || entry.target.weight || 0) : 0)
   useEffect(() => { if (!entry) close() }, [!entry])
@@ -939,7 +1103,7 @@ function doFinishWorkout() {
   const prs = []
   const e1prs = []
   A.entries.forEach(e => {
-    const mx = Math.max(0, ...e.sets.filter(s => s.done).map(s => s.w))
+    const mx = Math.max(0, ...e.sets.filter(s => s.done && !s.warmup).map(s => s.w))
     if (mx > 0 && mx > bestWeightFor(st, e.id)) prs.push(e.id)
     // A heavier estimate without a heavier top set is its own kind of progress —
     // same weight for more reps. Reported separately so it can't be read as a load PR.
@@ -957,7 +1121,7 @@ function doFinishWorkout() {
   w.vol = workoutVolume(w)
   update(s => {
     w.entries.forEach(e => {
-      const mx = Math.max(0, ...e.sets.filter(x => x.done).map(x => x.w || 0), e.topW || 0)
+      const mx = Math.max(0, ...e.sets.filter(x => x.done && !x.warmup).map(x => x.w || 0), e.topW || 0)
       if (mx > 0) { const cur = s.exWeights[e.id]; if (!cur || mx > cur.w) s.exWeights[e.id] = { w: mx, d: w.d } }
     })
     s.workouts.push(w)

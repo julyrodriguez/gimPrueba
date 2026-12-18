@@ -562,7 +562,38 @@ h4.sec{
 .setrow .n{
   width:24px;height:24px;border-radius:50%;background:var(--surface-2);color:var(--label-2);
   display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:500;flex:none;
+  border:none;padding:0;cursor:pointer;
   transition:background var(--fast),color var(--fast);
+}
+.setrow .n.wu{
+  background:color-mix(in srgb,var(--orange) 20%,transparent);
+  color:var(--orange);font-weight:700;
+}
+.setrow.warmup{opacity:.88}
+.setrow.done .n.wu{background:var(--orange);color:#fff}
+.pin-note{
+  display:flex;align-items:flex-start;gap:8px;padding:8px 11px;margin:4px 0 8px;
+  border-radius:var(--r-md);background:color-mix(in srgb,var(--acc) 9%,var(--surface));
+  border:var(--hair) solid color-mix(in srgb,var(--acc) 28%,var(--sep));
+  font-size:13px;line-height:1.4;color:var(--label);cursor:pointer;white-space:pre-wrap;
+}
+.pin-note svg{flex:none;font-size:14px;color:var(--acc);margin-top:2px}
+.jump-btn{
+  display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:99px;
+  background:var(--surface-2);color:var(--label-2);font-size:12px;font-weight:500;
+  border:none;cursor:pointer;transition:background var(--fast),color var(--fast);
+}
+.jump-btn:active{background:var(--surface-3);color:var(--label)}
+.jump-btn svg{font-size:13px}
+.item.active-jump{border-color:var(--acc)}
+.plate-row{
+  display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:4px 0;
+}
+.plate-pill{
+  display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:44px;
+  padding:0 10px;border-radius:50%;font-weight:700;font-size:14px;
+  background:color-mix(in srgb,var(--pc) 18%,var(--surface-2));
+  border:2px solid var(--pc);color:var(--label);
 }
 .setrow .stp.w{flex:1.4;min-width:0}
 .setrow .stp.r{flex:1;min-width:0}
