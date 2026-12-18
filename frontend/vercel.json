@@ -6,12 +6,12 @@
       "destination": "https://apivacas.jariel.com.ar/api/:path*"
     },
     {
-      "source": "/img/:path*",
-      "destination": "https://cdn.jsdelivr.net/gh/hasaneyldrm/exercises-dataset@7455efae41b330c265e7cd4b78dfa848e7ce5ebd/images/:path*"
+      "source": "/exercise-media/:path*",
+      "destination": "https://cdn.jsdelivr.net/gh/DuarteSantos8/openGym@v1.4.7/catalogue/media/:path*"
     },
     {
-      "source": "/gif/:path*",
-      "destination": "https://cdn.jsdelivr.net/gh/hasaneyldrm/exercises-dataset@7455efae41b330c265e7cd4b78dfa848e7ce5ebd/videos/:path*"
+      "source": "/:any*/exercise-media/:path*",
+      "destination": "https://cdn.jsdelivr.net/gh/DuarteSantos8/openGym@v1.4.7/catalogue/media/:path*"
     },
     {
       "source": "/((?!assets/|favicon.ico|icon-).*.)",
