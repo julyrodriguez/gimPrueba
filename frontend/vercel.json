@@ -1,5 +1,21 @@
 {
   "cleanUrls": true,
+  "headers": [
+    {
+      "source": "/sw.js",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" },
+        { "key": "Service-Worker-Allowed", "value": "/" }
+      ]
+    },
+    {
+      "source": "/manifest.json",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache" },
+        { "key": "Content-Type", "value": "application/manifest+json; charset=utf-8" }
+      ]
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/:path*",
@@ -14,7 +30,7 @@
       "destination": "https://cdn.jsdelivr.net/gh/DuarteSantos8/openGym@v1.4.7/catalogue/media/:path*"
     },
     {
-      "source": "/((?!assets/|favicon.ico|icon-).*.)",
+      "source": "/((?!assets/|app-icons/|watch/|favicon\\.ico|icon-|badge-|manifest\\.json|sw\\.js).*)",
       "destination": "/index.html"
     }
   ]
