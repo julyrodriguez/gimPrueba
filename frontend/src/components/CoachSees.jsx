@@ -4,8 +4,8 @@
 import { t } from '../lib/i18n.js'
 import { useStore } from '../store/useStore.js'
 import { CATEGORY_TEXT, OPTIONAL_TEXT, emptyCoach } from '../lib/coach.js'
-import { DATA_CATEGORIES, OPTIONAL_CATEGORIES, shareOf } from '../../../api/coach/core/categories.js'
-import { HTTP_PROVIDERS } from '../../../api/coach/core/providers.js'
+import { DATA_CATEGORIES, OPTIONAL_CATEGORIES, shareOf } from '../coach-core/categories.js'
+import { HTTP_PROVIDERS } from '../coach-core/providers.js'
 import { MOBILE } from '../lib/mobile.js'
 import { Section, Row, Switch } from './ui.jsx'
 
