@@ -48,6 +48,28 @@ const HOTEL = [
   ['hotel', 'Hotel room', 'figureStrength', [['0662', 3, 12], ['1197', 3, 20], ['3387', 3, 10], ['0781', 3, 10], ['2471', 3, 15], ['0463', 3, 45, 'time']]]
 ]
 
+// Muscle-focused splits (Bro Split / Weider: Chest, Back, Legs, Shoulders, Arms)
+const SPLIT_5D = [
+  ['s5-chest', 'Pecho', 'barbell', [['0025', 4, 8], ['0047', 4, 10], ['0577', 3, 12], ['1030', 3, 12], ['0251', 3, 10]]],
+  ['s5-back', 'Espalda', 'pullup', [['2330', 4, 10], ['0027', 4, 8], ['0180', 4, 10], ['0588', 3, 12], ['1323', 3, 12]]],
+  ['s5-legs', 'Piernas', 'legs', [['0043', 4, 8], ['0739', 4, 10], ['0585', 3, 12], ['0085', 4, 10], ['0586', 3, 12], ['0605', 4, 15]]],
+  ['s5-shoulders', 'Hombros y Abdomen', 'dumbbell', [['0426', 4, 8], ['0590', 3, 10], ['0334', 4, 15], ['0602', 4, 15], ['0175', 3, 15], ['0463', 3, 45, 'time']]],
+  ['s5-arms', 'Bíceps y Tríceps', 'arm', [['0031', 4, 10], ['0070', 3, 10], ['0313', 3, 12], ['0575', 3, 12], ['0241', 4, 12], ['0194', 3, 12], ['0251', 3, 10]]]
+]
+
+const SPLIT_4D = [
+  ['s4-chest-tri', 'Pecho y Tríceps', 'barbell', [['0025', 4, 8], ['0047', 3, 10], ['0577', 3, 12], ['1030', 3, 12], ['0241', 4, 12], ['0194', 3, 12]]],
+  ['s4-back-bi', 'Espalda y Bíceps', 'pullup', [['2330', 4, 10], ['0027', 4, 8], ['0180', 3, 10], ['0588', 3, 12], ['0031', 4, 10], ['0313', 3, 12]]],
+  ['s4-legs', 'Piernas', 'legs', [['0043', 4, 8], ['0739', 4, 10], ['0585', 3, 12], ['0085', 3, 10], ['0586', 3, 12], ['0605', 4, 15]]],
+  ['s4-sh-arms', 'Hombros y Brazos', 'arm', [['0426', 4, 10], ['0334', 4, 15], ['0602', 3, 15], ['0070', 3, 10], ['0575', 3, 12], ['0241', 3, 12], ['0251', 3, 10]]]
+]
+
+const SPLIT_3D = [
+  ['s3-chest-bi', 'Pecho y Bíceps', 'barbell', [['0025', 4, 8], ['0047', 3, 10], ['1030', 3, 12], ['0031', 4, 10], ['0070', 3, 10], ['0313', 3, 12]]],
+  ['s3-back-tri', 'Espalda y Tríceps', 'pullup', [['2330', 4, 10], ['0027', 4, 8], ['0180', 3, 10], ['0241', 4, 12], ['0194', 3, 12], ['0251', 3, 10]]],
+  ['s3-legs-sh', 'Piernas y Hombros', 'legs', [['0739', 4, 10], ['0085', 3, 10], ['0585', 3, 12], ['0586', 3, 12], ['0426', 3, 10], ['0334', 4, 15], ['0605', 3, 15]]]
+]
+
 // Popular commercial-gym hypertrophy & beginner plans (Megatlon / PHUL / 5-day Hybrid)
 const PHUL = [
   ['phul-up', 'Torso Fuerza', 'barbell', [['0025', 4, 5], ['0027', 4, 5], ['0426', 3, 6], ['2330', 3, 8], ['0031', 3, 8], ['0241', 3, 8]]],
@@ -73,6 +95,9 @@ const MEGATLON_MACHINES = [
 // [weekday, routineKey] — weekday is a DAYN index, so 1 is Monday. Fixed weeks only: every
 // plan repeats the same seven days, which is all the weekly plan model can represent.
 export const STARTER_PLANS = {
+  'split-5d': { routines: SPLIT_5D, schedule: [[1, 's5-chest'], [2, 's5-back'], [3, 's5-legs'], [4, 's5-shoulders'], [5, 's5-arms']] },
+  'split-4d': { routines: SPLIT_4D, schedule: [[1, 's4-chest-tri'], [2, 's4-back-bi'], [4, 's4-legs'], [5, 's4-sh-arms']] },
+  'split-3d': { routines: SPLIT_3D, schedule: [[1, 's3-chest-bi'], [3, 's3-back-tri'], [5, 's3-legs-sh']] },
   'megatlon-machines': { routines: MEGATLON_MACHINES, schedule: [[1, 'meg-a'], [3, 'meg-b'], [5, 'meg-c']] },
   phul: { routines: PHUL, schedule: [[1, 'phul-up'], [2, 'phul-lp'], [4, 'phul-uh'], [5, 'phul-lh']] },
   'ppl-ul': { routines: PPL_UL, schedule: [[1, 'hyb-push'], [2, 'hyb-pull'], [3, 'hyb-legs'], [5, 'hyb-upper'], [6, 'hyb-lower']] },
