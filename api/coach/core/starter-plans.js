@@ -48,6 +48,14 @@ const HOTEL = [
   ['hotel', 'Hotel room', 'figureStrength', [['0662', 3, 12], ['1197', 3, 20], ['3387', 3, 10], ['0781', 3, 10], ['2471', 3, 15], ['0463', 3, 45, 'time']]]
 ]
 
+// Muscle-focused 4-day machine & cable split (Pecho+Tríceps, Espalda+Bíceps, Piernas, Hombros+Abs)
+const MACHINES_4D = [
+  ['m4-chest-tri', 'Pecho y Tríceps (Máquinas)', 'machine', [['0577', 4, 10], ['1299', 4, 10], ['1030', 3, 12], ['0188', 3, 12], ['0241', 4, 12], ['0194', 3, 12], ['1451', 3, 12]]],
+  ['m4-back-bi', 'Espalda y Bíceps (Máquinas)', 'machine', [['2330', 4, 10], ['0588', 4, 10], ['0180', 3, 12], ['0238', 3, 12], ['0592', 4, 10], ['0165', 3, 12], ['0575', 3, 12]]],
+  ['m4-legs', 'Piernas (Máquinas)', 'legs', [['0739', 4, 10], ['0743', 4, 10], ['0585', 4, 12], ['0599', 4, 12], ['0586', 3, 12], ['0598', 3, 15], ['0605', 4, 15]]],
+  ['m4-sh-abs', 'Hombros y Abdomen (Máquinas)', 'machine', [['1454', 4, 10], ['0584', 4, 15], ['0178', 3, 15], ['0602', 4, 15], ['5656', 3, 15], ['0175', 4, 15], ['1452', 3, 15]]]
+]
+
 // Muscle-focused splits (Bro Split / Weider: Chest, Back, Legs, Shoulders, Arms)
 const SPLIT_5D = [
   ['s5-chest', 'Pecho', 'barbell', [['0025', 4, 8], ['0047', 4, 10], ['0577', 3, 12], ['1030', 3, 12], ['0251', 3, 10]]],
@@ -95,6 +103,7 @@ const MEGATLON_MACHINES = [
 // [weekday, routineKey] — weekday is a DAYN index, so 1 is Monday. Fixed weeks only: every
 // plan repeats the same seven days, which is all the weekly plan model can represent.
 export const STARTER_PLANS = {
+  'machines-4d': { routines: MACHINES_4D, schedule: [[1, 'm4-chest-tri'], [2, 'm4-back-bi'], [4, 'm4-legs'], [5, 'm4-sh-abs']] },
   'split-5d': { routines: SPLIT_5D, schedule: [[1, 's5-chest'], [2, 's5-back'], [3, 's5-legs'], [4, 's5-shoulders'], [5, 's5-arms']] },
   'split-4d': { routines: SPLIT_4D, schedule: [[1, 's4-chest-tri'], [2, 's4-back-bi'], [4, 's4-legs'], [5, 's4-sh-arms']] },
   'split-3d': { routines: SPLIT_3D, schedule: [[1, 's3-chest-bi'], [3, 's3-back-tri'], [5, 's3-legs-sh']] },

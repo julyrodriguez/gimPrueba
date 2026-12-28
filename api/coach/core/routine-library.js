@@ -93,6 +93,7 @@ function equipmentOf(sessions) {
 /* The starter plans as index entries. Titles are the chooser's English names; the app shows its
    own translated ones, the model only needs to know what they are. */
 const STARTER_META = {
+  'machines-4d': { title: 'Máquinas por Músculo (4 días)', goal: 'muscle', level: 'beginner', split: 'bro-split' },
   ppl: { title: 'Push, pull, legs', goal: 'muscle', level: 'intermediate', split: 'ppl' },
   'upper-lower': { title: 'Upper / lower', goal: 'muscle', level: 'intermediate', split: 'upper-lower' },
   'full-body': { title: 'Full body', goal: 'general', level: 'beginner', split: 'full-body' },

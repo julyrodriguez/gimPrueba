@@ -276,6 +276,7 @@ export function confirmSheet(opts) {
 // string literals written inside a t() call, so copy parked in the catalog and passed in as a
 // variable is invisible to it — it would quietly stay English in every language.
 const PLAN_COPY = {
+  'machines-4d': () => ({ name: t('Máquinas por Músculo (4 días)'), about: t('100% máquinas y poleas: Pecho+Tríceps · Espalda+Bíceps · Piernas · Hombros+Abs.') }),
   'split-5d': () => ({ name: t('Split por Músculo (5 días)'), about: t('Pecho · Espalda · Piernas · Hombros y Abs · Bíceps y Tríceps.') }),
   'split-4d': () => ({ name: t('Split Clásico (4 días)'), about: t('Pecho+Tríceps · Espalda+Bíceps · Piernas · Hombros y Brazos.') }),
   'split-3d': () => ({ name: t('Split por Músculo (3 días)'), about: t('Pecho+Bíceps · Espalda+Tríceps · Piernas+Hombros.') }),
